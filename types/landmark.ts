@@ -1,28 +1,35 @@
-export type LandmarkType =
-  | "entrance"
-  | "parking"
-  | "ticketing"
-  | "security"
-  | "restaurant"
-  | "shop"
-  | "gate"
-  | "baggage"
-  | "transportation"
-  | "information"
-  | "amenity"
-  | "service";
+export type FloorLevel = "upper" | "lower";
 
-export type Landmark = {
+export type CoordinateConfidence = "high" | "medium" | "low";
+
+export type LocationPoint = {
   id: string;
-  name: string;
-  floor: number;
+  label: string;
+  floor: FloorLevel;
   x: number;
   y: number;
-  type: LandmarkType;
+  confidence?: CoordinateConfidence;
+  notes?: string;
+};
+
+export type LocationGroup = {
+  id: string;
+  name: string;
+  category: string;
+  points: LocationPoint[];
+  selectableAsStart: boolean;
+  selectableAsDestination: boolean;
+};
+
+export type FloorMapBounds = {
+  floor: FloorLevel;
+  width: number;
+  height: number;
 };
 
 export type Airport = {
   id: string;
   name: string;
-  landmarks: Landmark[];
+  floorMapBounds: FloorMapBounds[];
+  locationGroups: LocationGroup[];
 };

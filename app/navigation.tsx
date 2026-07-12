@@ -21,13 +21,17 @@ function readParam(value: string | string[] | undefined) {
 export default function NavigationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const startId = readParam(params.startId);
-  const destinationId = readParam(params.destinationId);
+  const startPointId = readParam(params.startPointId);
+  const destinationPointId = readParam(params.destinationPointId);
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const route =
-    startId && destinationId
-      ? buildTemporaryRoute(MCGHEE_TYSON_AIRPORT, startId, destinationId)
+    startPointId && destinationPointId
+      ? buildTemporaryRoute(
+          MCGHEE_TYSON_AIRPORT,
+          startPointId,
+          destinationPointId,
+        )
       : null;
 
   if (!route) {
@@ -43,17 +47,17 @@ export default function NavigationScreen() {
     );
   }
 
-  const nextLandmark = route.landmarks[currentIndex + 1];
-  const progressText = `${currentIndex + 1} of ${route.landmarks.length} landmarks`;
+  const nextPoint = route.points[currentIndex + 1];
+  const progressText = `${currentIndex + 1} of ${route.points.length} landmarks`;
 
   const handleFoundLandmark = () => {
     const nextIndex = currentIndex + 1;
 
-    if (nextIndex >= route.landmarks.length - 1) {
+    if (nextIndex >= route.points.length - 1) {
       router.replace({
         pathname: "/arrival",
         params: {
-          destinationId: route.destination.id,
+          destinationPointId: route.destination.id,
         },
       });
       return;
@@ -67,12 +71,12 @@ export default function NavigationScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
           <Text style={styles.eyebrow}>Navigating to</Text>
-          <Text style={styles.title}>{route.destination.name}</Text>
+          <Text style={styles.title}>{route.destination.label}</Text>
           <Text style={styles.progress}>{progressText}</Text>
         </View>
 
         <View style={styles.section}>
-          <RouteProgress landmarks={route.landmarks} currentIndex={currentIndex} />
+          <RouteProgress points={route.points} currentIndex={currentIndex} />
         </View>
 
         <View style={styles.nextCard}>
@@ -82,7 +86,7 @@ export default function NavigationScreen() {
           <View style={styles.nextTextGroup}>
             <Text style={styles.nextLabel}>Next landmark</Text>
             <Text style={styles.nextName}>
-              {nextLandmark?.name ?? route.destination.name}
+              {nextPoint?.label ?? route.destination.label}
             </Text>
           </View>
         </View>

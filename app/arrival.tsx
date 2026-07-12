@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 
 import { MCGHEE_TYSON_AIRPORT } from "@/data/mcgheeTyson";
-import { findLandmarkById } from "@/utils/routeBuilder";
+import { findLocationPointById } from "@/utils/routeBuilder";
 
 function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -12,9 +12,9 @@ function readParam(value: string | string[] | undefined) {
 export default function ArrivalScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const destinationId = readParam(params.destinationId);
-  const destination = destinationId
-    ? findLandmarkById(MCGHEE_TYSON_AIRPORT, destinationId)
+  const destinationPointId = readParam(params.destinationPointId);
+  const destination = destinationPointId
+    ? findLocationPointById(MCGHEE_TYSON_AIRPORT, destinationPointId)
     : undefined;
 
   return (
@@ -25,7 +25,7 @@ export default function ArrivalScreen() {
         </View>
         <Text style={styles.title}>{"You've arrived"}</Text>
         <Text style={styles.destination}>
-          {destination?.name ?? "Your destination"}
+          {destination?.label ?? "Your destination"}
         </Text>
 
         <Pressable style={styles.primaryButton} onPress={() => router.replace("/")}>

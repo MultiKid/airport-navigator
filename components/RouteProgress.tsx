@@ -1,23 +1,27 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 
-import type { Landmark } from "@/types/landmark";
+import type { LocationPoint } from "@/types/landmark";
 
 type RouteProgressProps = {
-  landmarks: Landmark[];
+  points: LocationPoint[];
   currentIndex: number;
 };
 
-export function RouteProgress({ landmarks, currentIndex }: RouteProgressProps) {
+function formatFloor(floor: LocationPoint["floor"]) {
+  return floor === "upper" ? "Upper Level" : "Lower Level";
+}
+
+export function RouteProgress({ points, currentIndex }: RouteProgressProps) {
   return (
     <View style={styles.container}>
-      {landmarks.map((landmark, index) => {
+      {points.map((point, index) => {
         const isCompleted = index < currentIndex;
         const isCurrent = index === currentIndex;
-        const isLast = index === landmarks.length - 1;
+        const isLast = index === points.length - 1;
 
         return (
-          <View key={landmark.id} style={styles.step}>
+          <View key={point.id} style={styles.step}>
             <View style={styles.markerColumn}>
               <View
                 style={[
@@ -56,9 +60,11 @@ export function RouteProgress({ landmarks, currentIndex }: RouteProgressProps) {
                   isCurrent && styles.currentLandmarkName,
                 ]}
               >
-                {landmark.name}
+                {point.label}
               </Text>
-              <Text style={styles.landmarkMeta}>Floor {landmark.floor}</Text>
+              <Text style={styles.landmarkMeta}>
+                {formatFloor(point.floor)}
+              </Text>
             </View>
           </View>
         );

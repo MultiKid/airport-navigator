@@ -1,7 +1,7 @@
-import type { Landmark } from "@/types/landmark";
+import type { LocationPoint } from "@/types/landmark";
 
-export type LandmarkRoute = {
-  start: Landmark;
-  destination: Landmark;
-  landmarks: Landmark[];
+export type LocationRoute = {
+  start: LocationPoint;
+  destination: LocationPoint;
+  points: LocationPoint[];
 };

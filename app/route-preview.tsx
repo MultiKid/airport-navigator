@@ -22,24 +22,28 @@ function readParam(value: string | string[] | undefined) {
 export default function RoutePreviewScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const startId = readParam(params.startId);
-  const destinationId = readParam(params.destinationId);
+  const startPointId = readParam(params.startPointId);
+  const destinationPointId = readParam(params.destinationPointId);
 
   const route =
-    startId && destinationId
-      ? buildTemporaryRoute(MCGHEE_TYSON_AIRPORT, startId, destinationId)
+    startPointId && destinationPointId
+      ? buildTemporaryRoute(
+          MCGHEE_TYSON_AIRPORT,
+          startPointId,
+          destinationPointId,
+        )
       : null;
 
   const handleStartWalking = () => {
-    if (!startId || !destinationId) {
+    if (!startPointId || !destinationPointId) {
       return;
     }
 
     router.push({
       pathname: "/navigation",
       params: {
-        startId,
-        destinationId,
+        startPointId,
+        destinationPointId,
       },
     });
   };
@@ -80,22 +84,22 @@ export default function RoutePreviewScreen() {
 
         <View style={styles.summaryCard}>
           <Text style={styles.eyebrow}>Route Preview</Text>
-          <Text style={styles.title}>{route.start.name}</Text>
+          <Text style={styles.title}>{route.start.label}</Text>
           <Ionicons name="arrow-down" size={24} color="#007aff" />
-          <Text style={styles.destination}>{route.destination.name}</Text>
+          <Text style={styles.destination}>{route.destination.label}</Text>
         </View>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Your Route</Text>
-          <RouteProgress landmarks={route.landmarks} currentIndex={0} />
+          <RouteProgress points={route.points} currentIndex={0} />
         </View>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Landmarks</Text>
-          {route.landmarks.map((landmark, index) => (
-            <View key={landmark.id} style={styles.listItem}>
+          {route.points.map((point, index) => (
+            <View key={point.id} style={styles.listItem}>
               <Text style={styles.listNumber}>{index + 1}</Text>
-              <Text style={styles.listText}>{landmark.name}</Text>
+              <Text style={styles.listText}>{point.label}</Text>
             </View>
           ))}
         </View>
