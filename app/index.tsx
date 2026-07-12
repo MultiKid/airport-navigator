@@ -19,8 +19,8 @@ const DESTINATION_LABEL = "Destination";
 const START_BUTTON_LABEL = "Start Navigation";
 const SAME_LOCATION_ERROR =
   "Choose a different destination before starting navigation.";
-const DEFAULT_STARTING_LANDMARK_ID = "main-entrance";
-const DEFAULT_DESTINATION_LANDMARK_ID = "security";
+const DEFAULT_STARTING_LANDMARK_ID = "ticket-counter";
+const DEFAULT_DESTINATION_LANDMARK_ID = "tsa-security-checkpoint";
 
 type DropdownProps = {
   label: string;

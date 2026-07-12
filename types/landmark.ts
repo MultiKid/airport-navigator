@@ -1,11 +1,16 @@
 export type LandmarkType =
   | "entrance"
+  | "parking"
   | "ticketing"
   | "security"
   | "restaurant"
+  | "shop"
   | "gate"
   | "baggage"
-  | "transportation";
+  | "transportation"
+  | "information"
+  | "amenity"
+  | "service";
 
 export type Landmark = {
   id: string;
