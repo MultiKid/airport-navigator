@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import {
   Modal,
   Pressable,
@@ -12,10 +13,12 @@ import {
 import { MCGHEE_TYSON_AIRPORT } from "@/data/mcgheeTyson";
 import type { Landmark } from "@/types/landmark";
 
-const HOME_TITLE = "Airport Navigator";
+const HOME_TITLE = "GateGuide";
 const STARTING_LOCATION_LABEL = "Starting Location";
 const DESTINATION_LABEL = "Destination";
 const START_BUTTON_LABEL = "Start Navigation";
+const SAME_LOCATION_ERROR =
+  "Choose a different destination before starting navigation.";
 const DEFAULT_STARTING_LANDMARK_ID = "main-entrance";
 const DEFAULT_DESTINATION_LANDMARK_ID = "security";
 
@@ -72,13 +75,31 @@ function Dropdown({ label, options, selectedId, onChange }: DropdownProps) {
 }
 
 export default function Index() {
+  const router = useRouter();
   const [startingLocationId, setStartingLocationId] = useState(
     DEFAULT_STARTING_LANDMARK_ID,
   );
   const [destinationId, setDestinationId] = useState(
     DEFAULT_DESTINATION_LANDMARK_ID,
   );
+  const [errorMessage, setErrorMessage] = useState("");
   const landmarks = MCGHEE_TYSON_AIRPORT.landmarks;
+
+  const handleStartNavigation = () => {
+    if (startingLocationId === destinationId) {
+      setErrorMessage(SAME_LOCATION_ERROR);
+      return;
+    }
+
+    setErrorMessage("");
+    router.push({
+      pathname: "/route-preview",
+      params: {
+        startId: startingLocationId,
+        destinationId,
+      },
+    });
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -96,17 +117,27 @@ export default function Index() {
             label={STARTING_LOCATION_LABEL}
             options={landmarks}
             selectedId={startingLocationId}
-            onChange={setStartingLocationId}
+            onChange={(id) => {
+              setStartingLocationId(id);
+              setErrorMessage("");
+            }}
           />
           <Dropdown
             label={DESTINATION_LABEL}
             options={landmarks}
             selectedId={destinationId}
-            onChange={setDestinationId}
+            onChange={(id) => {
+              setDestinationId(id);
+              setErrorMessage("");
+            }}
           />
         </View>
 
-        <Pressable style={styles.button}>
+        {errorMessage ? (
+          <Text style={styles.errorText}>{errorMessage}</Text>
+        ) : null}
+
+        <Pressable style={styles.button} onPress={handleStartNavigation}>
           <Text style={styles.buttonText}>{START_BUTTON_LABEL}</Text>
         </Pressable>
       </View>
@@ -235,6 +266,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.24,
     shadowRadius: 18,
     elevation: 3,
+  },
+  errorText: {
+    color: "#d92d20",
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 20,
+    marginBottom: 16,
+    textAlign: "center",
   },
   buttonText: {
     color: "#ffffff",
