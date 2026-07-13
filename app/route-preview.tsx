@@ -9,14 +9,28 @@ import {
   View,
 } from "react-native";
 
-import { RouteProgress } from "@/components/RouteProgress";
+import { RoutingCanvas } from "@/components/RoutingCanvas";
 import { MCGHEE_TYSON_AIRPORT } from "@/data/mcgheeTyson";
-import { buildTemporaryRoute } from "@/utils/routeBuilder";
+import { MCGHEE_TYSON_ROUTING_GRAPH } from "@/data/mcgheeTysonRouting";
+import type { FloorLevel } from "@/types/landmark";
+import { calculateRoute, getRouteFloorSummaries } from "@/utils/routing";
 
 const BRAND_NAME = "GateGuide";
 
 function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function formatFloor(floor: FloorLevel) {
+  return floor === "upper" ? "Upper Level" : "Lower Level";
+}
+
+function getBounds(floor: FloorLevel) {
+  return (
+    MCGHEE_TYSON_AIRPORT.floorMapBounds.find(
+      (bounds) => bounds.floor === floor,
+    ) ?? MCGHEE_TYSON_AIRPORT.floorMapBounds[0]
+  );
 }
 
 export default function RoutePreviewScreen() {
@@ -27,8 +41,9 @@ export default function RoutePreviewScreen() {
 
   const route =
     startPointId && destinationPointId
-      ? buildTemporaryRoute(
+      ? calculateRoute(
           MCGHEE_TYSON_AIRPORT,
+          MCGHEE_TYSON_ROUTING_GRAPH,
           startPointId,
           destinationPointId,
         )
@@ -67,6 +82,8 @@ export default function RoutePreviewScreen() {
     );
   }
 
+  const floorSummaries = getRouteFloorSummaries(route);
+
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -82,25 +99,61 @@ export default function RoutePreviewScreen() {
           <Text style={styles.brand}>{BRAND_NAME}</Text>
         </View>
 
+        <View style={styles.warningCard}>
+          <Text style={styles.warningTitle}>Prototype routing data</Text>
+          <Text style={styles.warningText}>
+            Connections are draft hallway data and require manual verification.
+          </Text>
+        </View>
+
         <View style={styles.summaryCard}>
           <Text style={styles.eyebrow}>Route Preview</Text>
-          <Text style={styles.title}>{route.start.label}</Text>
+          <Text style={styles.title}>{route.startNode.name}</Text>
           <Ionicons name="arrow-down" size={24} color="#007aff" />
-          <Text style={styles.destination}>{route.destination.label}</Text>
+          <Text style={styles.destination}>{route.destinationNode.name}</Text>
+          <Text style={styles.routeMeta}>Prototype route preview</Text>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Your Route</Text>
-          <RouteProgress points={route.points} currentIndex={0} />
-        </View>
+        {floorSummaries.map((summary) => (
+          <View key={summary.floor} style={styles.section}>
+            <Text style={styles.sectionTitle}>{formatFloor(summary.floor)}</Text>
+            <RoutingCanvas
+              bounds={getBounds(summary.floor)}
+              nodes={summary.nodes}
+              routeSegments={summary.segments}
+              showBranchDestinationLabels={false}
+            />
+          </View>
+        ))}
+
+        {route.floorTransitions.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Floor Transitions</Text>
+            {route.floorTransitions.map((transition) => (
+              <Text key={transition.edgeId} style={styles.instructionText}>
+                {transition.type}: {formatFloor(transition.fromFloor)} to{" "}
+                {formatFloor(transition.toFloor)}
+              </Text>
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Landmarks</Text>
-          {route.points.map((point, index) => (
-            <View key={point.id} style={styles.listItem}>
+          <Text style={styles.sectionTitle}>Route Checkpoints</Text>
+          {route.checkpoints.map((checkpoint, index) => (
+            <View key={checkpoint.id} style={styles.listItem}>
               <Text style={styles.listNumber}>{index + 1}</Text>
-              <Text style={styles.listText}>{point.label}</Text>
+              <Text style={styles.listText}>{checkpoint.label}</Text>
             </View>
+          ))}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Instructions</Text>
+          {route.instructions.map((instruction, index) => (
+            <Text key={`${instruction}-${index}`} style={styles.instructionText}>
+              {index + 1}. {instruction}
+            </Text>
           ))}
         </View>
 
@@ -141,7 +194,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
-    marginBottom: 26,
+    marginBottom: 18,
     marginTop: 12,
   },
   logo: {
@@ -167,6 +220,26 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "800",
   },
+  warningCard: {
+    backgroundColor: "#fff7ed",
+    borderColor: "#fed7aa",
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 16,
+    padding: 16,
+  },
+  warningTitle: {
+    color: "#9a3412",
+    fontSize: 15,
+    fontWeight: "900",
+  },
+  warningText: {
+    color: "#9a3412",
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 20,
+    marginTop: 4,
+  },
   summaryCard: {
     alignItems: "center",
     backgroundColor: "#ffffff",
@@ -176,14 +249,6 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 24,
     padding: 24,
-    shadowColor: "#0f172a",
-    shadowOffset: {
-      width: 0,
-      height: 10,
-    },
-    shadowOpacity: 0.07,
-    shadowRadius: 18,
-    elevation: 2,
   },
   eyebrow: {
     color: "#6b7280",
@@ -202,6 +267,11 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "800",
     textAlign: "center",
+  },
+  routeMeta: {
+    color: "#6b7280",
+    fontSize: 15,
+    fontWeight: "800",
   },
   subtitle: {
     color: "#6b7280",
@@ -247,6 +317,13 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 17,
     fontWeight: "700",
+  },
+  instructionText: {
+    color: "#374151",
+    fontSize: 15,
+    fontWeight: "700",
+    lineHeight: 23,
+    marginBottom: 8,
   },
   primaryButton: {
     alignItems: "center",

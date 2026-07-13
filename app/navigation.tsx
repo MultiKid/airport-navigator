@@ -11,11 +11,26 @@ import {
 } from "react-native";
 
 import { RouteProgress } from "@/components/RouteProgress";
+import { RoutingCanvas } from "@/components/RoutingCanvas";
 import { MCGHEE_TYSON_AIRPORT } from "@/data/mcgheeTyson";
-import { buildTemporaryRoute } from "@/utils/routeBuilder";
+import { MCGHEE_TYSON_ROUTING_GRAPH } from "@/data/mcgheeTysonRouting";
+import type { FloorLevel } from "@/types/landmark";
+import { calculateRoute, getRouteFloorSummaries } from "@/utils/routing";
 
 function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function formatFloor(floor: FloorLevel) {
+  return floor === "upper" ? "Upper Level" : "Lower Level";
+}
+
+function getBounds(floor: FloorLevel) {
+  return (
+    MCGHEE_TYSON_AIRPORT.floorMapBounds.find(
+      (bounds) => bounds.floor === floor,
+    ) ?? MCGHEE_TYSON_AIRPORT.floorMapBounds[0]
+  );
 }
 
 export default function NavigationScreen() {
@@ -23,12 +38,13 @@ export default function NavigationScreen() {
   const params = useLocalSearchParams();
   const startPointId = readParam(params.startPointId);
   const destinationPointId = readParam(params.destinationPointId);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentLandmarkIndex, setCurrentLandmarkIndex] = useState(0);
 
   const route =
     startPointId && destinationPointId
-      ? buildTemporaryRoute(
+      ? calculateRoute(
           MCGHEE_TYSON_AIRPORT,
+          MCGHEE_TYSON_ROUTING_GRAPH,
           startPointId,
           destinationPointId,
         )
@@ -39,7 +55,10 @@ export default function NavigationScreen() {
       <SafeAreaView style={styles.screen}>
         <View style={styles.container}>
           <Text style={styles.title}>Route unavailable</Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.replace("/")}>
+          <Pressable
+            style={styles.primaryButton}
+            onPress={() => router.replace("/")}
+          >
             <Text style={styles.primaryButtonText}>Return Home</Text>
           </Pressable>
         </View>
@@ -47,36 +66,77 @@ export default function NavigationScreen() {
     );
   }
 
-  const nextPoint = route.points[currentIndex + 1];
-  const progressText = `${currentIndex + 1} of ${route.points.length} landmarks`;
+  const nextCheckpoint = route.checkpoints[currentLandmarkIndex + 1];
+  const progressText = `${currentLandmarkIndex + 1} of ${
+    route.checkpoints.length
+  } checkpoints`;
+  const floorSummaries = getRouteFloorSummaries(route, currentLandmarkIndex);
 
   const handleFoundLandmark = () => {
-    const nextIndex = currentIndex + 1;
+    const nextIndex = currentLandmarkIndex + 1;
 
-    if (nextIndex >= route.points.length - 1) {
+    if (nextIndex >= route.checkpoints.length - 1) {
       router.replace({
         pathname: "/arrival",
         params: {
-          destinationPointId: route.destination.id,
+          destinationPointId: route.destinationNode.locationPointId,
         },
       });
       return;
     }
 
-    setCurrentIndex(nextIndex);
+    setCurrentLandmarkIndex(nextIndex);
   };
 
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.warningCard}>
+          <Text style={styles.warningTitle}>Prototype routing data</Text>
+          <Text style={styles.warningText}>
+            Follow this only as a development routing preview.
+          </Text>
+        </View>
+
         <View style={styles.header}>
           <Text style={styles.eyebrow}>Navigating to</Text>
-          <Text style={styles.title}>{route.destination.label}</Text>
+          <Text style={styles.title}>{route.destinationNode.name}</Text>
           <Text style={styles.progress}>{progressText}</Text>
         </View>
 
+        {floorSummaries.map((summary) => (
+          <View key={summary.floor} style={styles.section}>
+            <Text style={styles.sectionTitle}>{formatFloor(summary.floor)}</Text>
+            <RoutingCanvas
+              bounds={getBounds(summary.floor)}
+              nodes={summary.nodes}
+              routeSegments={summary.segments}
+              showBranchDestinationLabels={false}
+            />
+          </View>
+        ))}
+
+        {route.floorTransitions.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Floor Transitions</Text>
+            {route.floorTransitions.map((transition) => (
+              <Text key={transition.edgeId} style={styles.transitionText}>
+                {transition.type}: {formatFloor(transition.fromFloor)} to{" "}
+                {formatFloor(transition.toFloor)}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+
         <View style={styles.section}>
-          <RouteProgress points={route.points} currentIndex={currentIndex} />
+          <RouteProgress
+            points={route.checkpoints.map((checkpoint) => ({
+              id: checkpoint.id,
+              label: checkpoint.label,
+              floor: checkpoint.floor,
+            }))}
+            currentIndex={currentLandmarkIndex}
+          />
         </View>
 
         <View style={styles.nextCard}>
@@ -86,7 +146,7 @@ export default function NavigationScreen() {
           <View style={styles.nextTextGroup}>
             <Text style={styles.nextLabel}>Next landmark</Text>
             <Text style={styles.nextName}>
-              {nextPoint?.label ?? route.destination.label}
+              {nextCheckpoint?.label ?? route.destinationNode.name}
             </Text>
           </View>
         </View>
@@ -113,9 +173,29 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingBottom: 36,
   },
+  warningCard: {
+    backgroundColor: "#fff7ed",
+    borderColor: "#fed7aa",
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 18,
+    padding: 16,
+  },
+  warningTitle: {
+    color: "#9a3412",
+    fontSize: 15,
+    fontWeight: "900",
+  },
+  warningText: {
+    color: "#9a3412",
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 20,
+    marginTop: 4,
+  },
   header: {
     marginBottom: 24,
-    marginTop: 18,
+    marginTop: 6,
   },
   eyebrow: {
     color: "#6b7280",
@@ -144,6 +224,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     padding: 20,
   },
+  sectionTitle: {
+    color: "#111111",
+    fontSize: 20,
+    fontWeight: "800",
+    marginBottom: 18,
+  },
   nextCard: {
     alignItems: "center",
     backgroundColor: "#ffffff",
@@ -154,14 +240,6 @@ const styles = StyleSheet.create({
     gap: 16,
     marginBottom: 24,
     padding: 20,
-    shadowColor: "#0f172a",
-    shadowOffset: {
-      width: 0,
-      height: 10,
-    },
-    shadowOpacity: 0.07,
-    shadowRadius: 18,
-    elevation: 2,
   },
   nextIcon: {
     alignItems: "center",
@@ -185,6 +263,13 @@ const styles = StyleSheet.create({
     color: "#111111",
     fontSize: 22,
     fontWeight: "800",
+  },
+  transitionText: {
+    color: "#374151",
+    fontSize: 15,
+    fontWeight: "700",
+    lineHeight: 23,
+    marginBottom: 8,
   },
   primaryButton: {
     alignItems: "center",

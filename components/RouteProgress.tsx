@@ -1,14 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 
-import type { LocationPoint } from "@/types/landmark";
+import type { FloorLevel } from "@/types/landmark";
+
+export type RouteProgressItem = {
+  id: string;
+  label: string;
+  floor: FloorLevel;
+};
 
 type RouteProgressProps = {
-  points: LocationPoint[];
+  points: RouteProgressItem[];
   currentIndex: number;
 };
 
-function formatFloor(floor: LocationPoint["floor"]) {
+function formatFloor(floor: FloorLevel) {
   return floor === "upper" ? "Upper Level" : "Lower Level";
 }
 

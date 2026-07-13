@@ -25,6 +25,7 @@ const STARTING_LOCATION_LABEL = "Starting Location";
 const DESTINATION_LABEL = "Destination";
 const START_BUTTON_LABEL = "Start Navigation";
 const REVIEW_COORDINATES_LABEL = "Review Map Coordinates";
+const EDIT_ROUTING_GRAPH_LABEL = "Edit Routing Graph";
 const SAME_LOCATION_ERROR =
   "Choose a different destination before starting navigation.";
 const DEFAULT_STARTING_GROUP_ID = "ticket-counter";
@@ -263,6 +264,15 @@ export default function Index() {
         >
           <Text style={styles.secondaryButtonText}>
             {REVIEW_COORDINATES_LABEL}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.secondaryButton}
+          onPress={() => router.push("/route-editor")}
+        >
+          <Text style={styles.secondaryButtonText}>
+            {EDIT_ROUTING_GRAPH_LABEL}
           </Text>
         </Pressable>
       </View>
